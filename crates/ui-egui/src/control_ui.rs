@@ -469,7 +469,11 @@ pub fn open_format(app: &SheetApp, params: &Json) -> Option<Dialog> {
         "print": c.print,
         "locked": c.locked,
     });
-    let title = if text_only { "Edit Text".to_string() } else { app.ui.language.tr_fill("Format Control: {name}", &[("name", &c.display_name())]) };
+    let title = if text_only {
+        app.ui.language.tr("Edit Text").to_string()
+    } else {
+        app.ui.language.tr_fill("Format Control: {name}", &[("name", &c.display_name())])
+    };
     Some(Dialog::custom("formatControl", &title, v))
 }
 
@@ -603,5 +607,7 @@ mod format_title_tests {
         let want = Language::It.tr("Format Control: {name}").replace("{name}", &name);
         assert_eq!(open_format(&app, &json!({"id": id})).unwrap().title, want);
         assert!(!want.starts_with("Format Control"));
+        app.ui.language = Language::Ja;
+        assert_eq!(open_format(&app, &json!({"id": id, "textOnly": true})).unwrap().title, "テキストの編集");
     }
 }

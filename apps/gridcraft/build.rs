@@ -14,6 +14,9 @@
 #[path = "src/build_channel.rs"]
 mod build_channel;
 
+/// The stack the Windows linker reserves for the main thread, in bytes: what Linux and macOS give theirs.
+const MAIN_STACK: u32 = 8 * 1024 * 1024;
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed=GRIDCRAFT_BUILD_CHANNEL");
@@ -49,6 +52,20 @@ fn main() {
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
+    }
+    // Delay-load print-only system DLLs so stripped Windows images without them still launch,
+    // and reserve an 8 MiB main-thread stack matching Linux/macOS and PhotoCraft.
+    match std::env::var("CARGO_CFG_TARGET_ENV").as_deref() {
+        Ok("msvc") => {
+            println!("cargo:rustc-link-arg-bins=/DELAYLOAD:windows.data.pdf.dll");
+            println!("cargo:rustc-link-arg-bins=/DELAYLOAD:prntvpt.dll");
+            println!("cargo:rustc-link-arg-bins=delayimp.lib");
+            println!("cargo:rustc-link-arg-bins=/STACK:{MAIN_STACK}");
+        }
+        Ok("gnu") => {
+            println!("cargo:rustc-link-arg-bins=-Wl,--stack,{MAIN_STACK}");
+        }
+        _ => {}
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))

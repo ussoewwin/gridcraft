@@ -305,6 +305,16 @@ mod tests {
         let sumifs = sig("SUMIFS", Es, Language::Es);
         assert!(sumifs.ends_with("(sum_range; criteria_range1; criteria1; ...)"), "{sumifs}");
         assert_eq!(description("SUMIFS", Es, Language::Es).as_deref(), Some("Adds the cells that meet every condition."));
+        // Japanese help over English formulas: names and `,` stay canonical, argument names translate.
+        assert_eq!(sig("SUM", En, Language::Ja), "SUM(数値1, [数値2], ...)");
+        assert_eq!(sig("IF", En, Language::Ja), "IF(論理式, [真の場合], [偽の場合])");
+        assert_eq!(sig("VLOOKUP", En, Language::Ja), "VLOOKUP(検索値, 範囲, 列番号, [検索方法])");
+        assert_eq!(sig("SWITCH", En, Language::Ja), "SWITCH(式, 値1, 結果1, [既定値または値2, 結果2], ...)");
+        assert_eq!(sig("LAMBDA", En, Language::Ja), "LAMBDA([パラメーター1, ...], 計算式)");
+        assert_eq!(
+            description("IF", En, Language::Ja).as_deref(),
+            Some("条件が TRUE の場合に一方の値を返し、FALSE の場合にもう一方の値を返します。")
+        );
         assert_eq!(sig("IF", En, Language::En), "IF(logical_test, [value_if_true], [value_if_false])");
     }
 

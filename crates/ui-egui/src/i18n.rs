@@ -17,6 +17,7 @@ mod es_functions;
 mod fr;
 mod it;
 mod ja;
+mod ja_functions;
 mod ko;
 mod nl;
 mod pl;
@@ -388,10 +389,21 @@ impl Language {
     fn function_help(self) -> Option<(HelpTable, HelpTable)> {
         match self {
             Self::Es => Some((es_functions::DESCRIPTIONS, es_functions::ARGUMENTS)),
+            Self::Ja => Some((ja_functions::DESCRIPTIONS, ja_functions::ARGUMENTS)),
             Self::PtBr => Some((pt_functions::DESCRIPTIONS, pt_functions::ARGUMENTS)),
             _ => None,
         }
     }
+}
+
+/// Shared `craft-i18n` catalogs for `craft_host::Host` (framework dialogs).
+pub(crate) fn shared_i18n() -> std::sync::Arc<craft_i18n::I18n> {
+    shared::i18n()
+}
+
+/// Maps a GridCraft interface language to its embedded `craft-i18n` language handle.
+pub(crate) fn shared_lang(language: Language) -> craft_i18n::Lang {
+    shared::lang(language)
 }
 
 /// Whether `tag` asks for Punjabi in Gurmukhi, the script of craft-i18n's `pa` catalog. Punjabi in Pakistan

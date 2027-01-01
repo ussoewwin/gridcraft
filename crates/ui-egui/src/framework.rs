@@ -205,6 +205,8 @@ pub(crate) fn host() -> Arc<Host> {
     Arc::new(
         Host::builder(AppInfo { id: "gridcraft", name: "GridCraft", version: env!("CARGO_PKG_VERSION") })
             .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.gridcraft.png"))
+            .i18n(crate::i18n::shared_i18n())
+            .lang(craft_i18n::Lang::EN)
             .build(),
     )
 }
@@ -268,6 +270,10 @@ impl SheetApp {
     /// quit, [`command_overrides`]) and lets it toggle no chrome, so the output carries nothing it acts on. The
     /// interface scale is the Interface Size preference: the runtime is the one writer of egui's zoom factor.
     fn frame_input(&mut self, _output: FrameOutput) -> FrameInput {
+        let target_lang = crate::i18n::shared_lang(self.ui.language);
+        if self.framework_host.lang() != target_lang {
+            self.framework_host = Arc::new(self.framework_host.with_lang(target_lang));
+        }
         let mut root = crate::controls::palette::environment(self.effective_dark).scale(Scale::new(self.ui.zoom_factor()));
         // GridCraft's rule for every text field, the framework's ones included (the print page's Copies): Escape
         // leaves the field, and only the next Escape reaches the view (it closes File).
@@ -522,6 +528,21 @@ mod font_tests {
             let font = egui::FontId::new(14.0, family.clone());
             assert!(ctx.fonts_mut(|f| f.has_glyph(&font, '📋')), "{family:?} must render 📋 via monochrome Noto Emoji");
             assert!(ctx.fonts_mut(|f| f.has_glyph(&font, '▸')), "{family:?} must render ▸ via Hack fallback");
+        }
+    }
+
+    #[test]
+    fn framework_host_carries_i18n_and_syncs_language() {
+        let h = host();
+        assert!(h.i18n().is_some());
+        assert_eq!(h.lang(), craft_i18n::Lang::EN);
+        let mut app = SheetApp::new(gridcraft_engine::Session::default(), Default::default());
+        app.ui.language = crate::i18n::Language::Ja;
+        let _ = app.frame_input(FrameOutput::default());
+        if crate::i18n::shared_i18n().from_code("ja").is_some() {
+            assert_eq!(app.framework_host.language_code(), "ja");
+        } else {
+            assert_eq!(app.framework_host.lang(), craft_i18n::Lang::EN);
         }
     }
 }
