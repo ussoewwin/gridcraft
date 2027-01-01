@@ -1,5 +1,20 @@
 # Changelog
 
+## Version 1.0.1
+
+- **Added**: **fork brand logo replacement (`ae506acd`).** Replaces all 8 `docs/brand/artcraft-*` trademark files with `logo.png` (`1280×1280` RGBA) while retaining `docs/brand/LICENSE-brand.txt`, and updates `README.md` and `ATTRIBUTION.md` (`cargo xtask assets`: 33 asset files attributed).
+- **Added**: **operational documentation suite under `md/` (`50e4b8ad`, `3b7d74a2`).** Adds `README.md`, `upstream-merge-procedure.md`, `build-procedure.md`, `build-safety.md`, `deletion-criteria.md`, `i18n-fork-japanese-catalog.md`, and `gridcraft-sync-mcp.md` covering upstream adaptation, build hardening, Japanese i18n coverage, and `gridcraft_sync` `v1.2.0` (including `C:\Program Files\GridCraft` deployment).
+- **Fixed**: **7 engine, parser, chart, export, locale, and shortcut defects (`3a0747b7`).**
+  - Reject incomplete formula argument lists ending with a trailing `,` or `;` and missing `)` (such as `=SUM(1,2,`) inside `parse_closing_parens` (`crates/formula/src/parser.rs`), while preserving explicitly closed missing arguments (`INDEX(A1:B2,1,)`).
+  - Select the first numeric series by default for `Pie` and `Doughnut` charts (`pie_select_numeric_series` in `crates/engine/src/cmd/insert/chart.rs`) instead of emitting text-only columns with empty `<c:numCache>`.
+  - Preserve table AutoFilter visibility in `document.inspect` across `.xlsx` round-trips (`crates/engine/src/cmd/inspect.rs`), exposing `filterButton` / `filteredColumns` on tables and falling back to the table filter range when `sheet.autofilter` is `None`.
+  - Make `edit.undo` and `edit.redo` with `steps: 0` true no-ops (`crates/engine/src/cmd/edit.rs`) without altering cells, history stacks, or document revision.
+  - Emit `warnings` from `file.save`, `file.saveAs`, and `file.saveBytes` on lossy `.csv`, `.tsv`, and `.html` exports (`export_warnings` in `crates/engine/src/cmd/file/losses.rs`) without altering interactive workbook save dialogs.
+  - Parse Japanese dates (`YYYY年M月D日`, format `yyyy"年"m"月"d"日"`) and Yen currency (`¥`/`￥`, format `"¥"#,##0` / `"¥"#,##0.00`) in `crates/core/src/parse.rs`, and add `JPY` (`¥`) support to `options.defaultAccounting` (`crates/engine/src/lib.rs`, `cmd/view.rs`, `cmd/format.rs`) and the Backstage Options picker (`crates/ui-egui/src/backstage/options.rs`).
+  - Standardize `home.deleteRows` shortcut to `"Ctrl+-"` with `shortcut_mac: Some("Cmd+-")` (`crates/engine/src/cmd/sheet.rs`).
+- **Measured**: `gridcraft-core` **77 passed / 0 failed**; `gridcraft-formula` **52 passed / 0 failed**; `gridcraft-mcp` **all passed**; `gridcraft-engine` targeted **7 passed / 0 failed**; `gridcraft-ui-egui` targeted **45 passed / 0 failed**; `cargo clippy --all-targets -- -D warnings` exit 0; `cargo fmt --all -- --check` exit 0; `cargo xtask i18n-report` **`ja: 0 missing`**, **`ja function help: 762 rows, 0 stale`**, argument help **`ja: 0 missing`**; `cargo xtask layers` **OK (19 crates)**; `cargo xtask assets` **OK (33 files)**; `cargo xtask parity --check` **282 / 296 (95.3%)**; live 7-fix MCP e2e verification passed against `C:\Program Files\GridCraft\gridcraft-cli.exe`. Windows x64 release binaries: `gridcraft.exe` 132,018,688 B (`1F879BCDEC5200132CF56526382066A400D28AB7FE9AEE6E2DF24FDA128A835A`), `gridcraft.pdb` 39,456,768 B (`02B2C76726C160AF078BC3AE0FF58B477B25CCF69C7D898866231C0495A97FC4`), `gridcraft-cli.exe` 31,140,352 B (`71BC51BEBE307E76902A258F95ED60A395BDCB92F13B4494DCBF9E4819410247`), `gridcraft_cli.pdb` 14,266,368 B (`846DE0D53C2A896DA83C6B566349D80814E30AB31C0C606C1D0E4A3B33CC4AB9`).
+- See [Release Notes v1.0.1](https://github.com/ussoewwin/gridcraft/releases/tag/v1.0.1) for details.
+
 ## Version 1.0.0
 
 - **Changed**: **Initial public release of the `ussoewwin/gridcraft` fork, based on upstream `storytold/gridcraft` `0.20.0` (`d57f5d50`).** Completes Japanese UI localization and worksheet function help, wires `craft-i18n` into the framework host, and applies Windows x64 MSVC delay-load and stack-size hardening (`e8a0558c`).
