@@ -1,17 +1,15 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.gridcraft.png" width="128" height="128" alt="GridCraft icon: a spreadsheet page on a green tile">
+  <img alt="GridCraft" src="logo.png" width="200">
 </p>
 
 <h1 align="center">GridCraft</h1>
+
+<p align="center">
+  Based on <a href="https://github.com/storytold/gridcraft">GridCraft</a>: this fork keeps the upstream spreadsheet engine and adds its own improvements,
+  including complete Japanese UI &amp; worksheet function help and Windows MSVC release hardening.<br>
+  <b>Per the ArtCraft brand terms this fork uses none of the official ArtCraft logos: the logo above is its own.</b><br>
+  <a href="md/CHANGELOG.md">Changelog</a>
+</p>
 
 <p align="center">
   <b>Spreadsheets and data; an open-source, high-performance modern spreadsheet application, built in pure Rust.</b>
@@ -19,8 +17,7 @@
 
 <p align="center">
   A fast, open-source, clean-room take on modern spreadsheet workflows. It runs natively on macOS,
-  Windows, Linux and BSD, and in the browser via WebAssembly.<br>
-  <i>By the ArtCraft team.</i>
+  Windows, Linux and BSD, and in the browser via WebAssembly.
 </p>
 
 <p align="center">
@@ -388,14 +385,14 @@ All UI icons are drawn in code and are original; the sample workbooks and every 
 this README were made with GridCraft itself. GridCraft bundles no fonts: it uses the fonts
 installed on your system.
 
-The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
-part of this repository and GridCraft, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
-Forks and modified versions must remove them.
+The ArtCraft name and wordmark are trademarks of the ArtCraft Team and are not covered by this
+license. This fork adds features of its own, so it carries none of those marks: `docs/brand/` holds
+only their terms ([`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)), and nothing here
+is an ArtCraft product or presented as one. The logo above is this fork's own (`logo.png`).
 
 <br>
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
+  <img alt="GridCraft" src="logo.png" width="28"><br>
+  <sub>Based on <a href="https://github.com/storytold/gridcraft">GridCraft</a> by the <a href="https://getartcraft.com/">ArtCraft</a> team and community; this fork adds its own features.</sub>
 </p>
