@@ -257,6 +257,7 @@ pub fn preferred_accounting_format(prefs: &crate::Prefs) -> String {
         "EUR" => ("€", true),
         "GBP" => ("£", false),
         "CHF" => ("CHF", false),
+        "JPY" => ("¥", false),
         _ => ("$", false),
     };
     let suffix = match prefs.accounting_symbol_position.as_str() {

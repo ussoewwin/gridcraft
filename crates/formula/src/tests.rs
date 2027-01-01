@@ -551,6 +551,9 @@ fn missing_closing_parentheses_are_closed_and_errors_describe_the_typed_text() -
         assert_eq!(entry(src).err().ok_or("none")?, parse(src).err().ok_or("none")?, "{src}");
     }
     assert_eq!(entry("1+").err().ok_or("none")?.msg, "unexpected end of formula");
+    assert!(entry("SUM(1,2,").is_err(), "trailing comma with missing ')' must fail");
+    assert!(entry("SUM(1,2, ").is_err(), "trailing comma with whitespace and missing ')' must fail");
+    assert!(entry("INDEX(A1:B2,1,)").is_ok(), "explicitly closed trailing comma stays valid");
     Ok(())
 }
 

@@ -129,7 +129,7 @@ pub fn canonical_typed_input(input: &str, sys: DateSystem, region: &Region) -> O
 }
 
 /// The automatic formats a typed date or time gets, by kind.
-const DATE_FORMATS: [&str; 5] = ["m/d/yyyy", "yyyy-mm-dd", "d-mmm-yy", "d-mmm", "mmm-yy"];
+const DATE_FORMATS: [&str; 6] = ["m/d/yyyy", "yyyy-mm-dd", "d-mmm-yy", "d-mmm", "mmm-yy", "yyyy\"年\"m\"月\"d\"日\""];
 const TIME_FORMATS: [&str; 4] = ["h:mm", "h:mm:ss", "h:mm AM/PM", "h:mm:ss AM/PM"];
 
 /// What kind of value an automatic format shows.
@@ -294,6 +294,7 @@ fn parse_plain(t: &str, r: &Region) -> Option<(f64, Option<&'static str>)> {
     let mut s = t;
     let mut neg = false;
     let mut currency = false;
+    let mut yen_currency = false;
     let mut percent = false;
     if let Some(rest) = s.strip_prefix('-') {
         neg = true;
@@ -313,6 +314,15 @@ fn parse_plain(t: &str, r: &Region) -> Option<(f64, Option<&'static str>)> {
     } else if let Some(rest) = s.trim_end().strip_suffix(r.currency) {
         currency = true;
         s = rest.trim_end();
+    }
+    if !currency && let Some(rest) = s.strip_prefix('¥').or_else(|| s.strip_prefix('￥')) {
+        currency = true;
+        yen_currency = true;
+        s = rest.trim_start();
+        if !neg && let Some(rest2) = s.strip_prefix('-') {
+            neg = true;
+            s = rest2;
+        }
     }
     if let Some(rest) = s.strip_suffix('%') {
         percent = true;
@@ -364,7 +374,9 @@ fn parse_plain(t: &str, r: &Region) -> Option<(f64, Option<&'static str>)> {
         n = -n;
     }
     let decimals = digits.contains('.');
-    let fmt = if currency {
+    let fmt = if yen_currency {
+        Some(if decimals { "\"¥\"#,##0.00" } else { "\"¥\"#,##0" })
+    } else if currency {
         Some(if decimals { r.currency_format } else { r.currency_format_int })
     } else if percent {
         Some(if decimals { "0.00%" } else { "0%" })
@@ -505,6 +517,15 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
         s.parse::<i64>().ok()
     };
     let month_name = |s: &str| r.month_from_name(s);
+    // Japanese date: YYYY年M月D日 (e.g. "2026年4月3日", "2026年04月03日").
+    if let Some((y_s, rest)) = t.split_once('年')
+        && let Some((m_s, rest)) = rest.split_once('月')
+        && let Some(d_s) = rest.strip_suffix('日')
+        && y_s.trim().len() == 4
+        && let (Some(y), Some(m), Some(d)) = (num(y_s), num(m_s), num(d_s))
+    {
+        return valid_ymd(sys, y, m, d).map(|s| (s, "yyyy\"年\"m\"月\"d\"日\""));
+    }
     let seps: &[char] = &['/', '-', '.'];
     let parts: Vec<&str> = t.split(seps).collect();
     if parts.len() == 3 {
@@ -1233,5 +1254,28 @@ mod tests {
         for text in ["3/4/2026", "10:30", "1 1/2", "abc", "12abc", "", "  ", "TRUE", "#N/A", "((1))", "(-5)", "$(5)%", "(1/2)"] {
             assert_eq!(number_stored_as_text(text), None, "{text}");
         }
+    }
+
+    #[test]
+    fn japanese_dates_and_yen_currency_parse_in_canonical_mode() {
+        let p = parse_input("2026年4月3日", DateSystem::D1900);
+        assert_eq!(p.value, Value::Number(46115.0));
+        assert_eq!(p.format, Some("yyyy\"年\"m\"月\"d\"日\""));
+        let p2 = parse_input("2026年04月03日", DateSystem::D1900);
+        assert_eq!(p2.value, Value::Number(46115.0));
+        assert_eq!(p2.format, Some("yyyy\"年\"m\"月\"d\"日\""));
+
+        let y1 = parse_input("¥1,200", DateSystem::D1900);
+        assert_eq!(y1.value, Value::Number(1200.0));
+        assert_eq!(y1.format, Some("\"¥\"#,##0"));
+        let y2 = parse_input("￥1,200", DateSystem::D1900);
+        assert_eq!(y2.value, Value::Number(1200.0));
+        assert_eq!(y2.format, Some("\"¥\"#,##0"));
+        let y3 = parse_input("-¥500", DateSystem::D1900);
+        assert_eq!(y3.value, Value::Number(-500.0));
+        assert_eq!(y3.format, Some("\"¥\"#,##0"));
+        let y4 = parse_input("¥12.50", DateSystem::D1900);
+        assert_eq!(y4.value, Value::Number(12.5));
+        assert_eq!(y4.format, Some("\"¥\"#,##0.00"));
     }
 }

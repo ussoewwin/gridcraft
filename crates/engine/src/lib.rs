@@ -537,7 +537,7 @@ fn lenient_choice<'de, D: serde::Deserializer<'de>>(d: D, allowed: &[&str], defa
 }
 
 fn lenient_accounting_currency<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {
-    lenient_choice(d, &["USD", "EUR", "GBP", "CHF"], "USD")
+    lenient_choice(d, &["USD", "EUR", "GBP", "CHF", "JPY"], "USD")
 }
 
 fn lenient_accounting_position<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {

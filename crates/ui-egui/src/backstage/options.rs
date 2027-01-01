@@ -216,10 +216,11 @@ fn general_options(app: &mut SheetApp, ui: &mut Ui, lang: Language) {
                 "EUR" => "EUR (€)",
                 "GBP" => "GBP (£)",
                 "CHF" => "CHF",
+                "JPY" => "JPY (¥)",
                 _ => "USD ($)",
             })
             .show_ui(ui, |ui| {
-                for (code, name) in [("USD", "USD ($)"), ("EUR", "EUR (€)"), ("GBP", "GBP (£)"), ("CHF", "CHF")] {
+                for (code, name) in [("USD", "USD ($)"), ("EUR", "EUR (€)"), ("GBP", "GBP (£)"), ("CHF", "CHF"), ("JPY", "JPY (¥)")] {
                     if ui.choice(currency.as_str() == code, name).clicked() {
                         app.run_or_alert("options.defaultAccounting", json!({"currency": code}));
                     }

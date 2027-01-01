@@ -3891,12 +3891,17 @@ fn accounting_default_currency_uses_preference_and_position() {
 
     // A damaged value loses only that setting: the other preferences load.
     let damaged: crate::Prefs =
-        serde_json::from_str(r#"{"userName":"Kept","defaultAccountingCurrency":5,"accountingSymbolPosition":"JPY"}"#).unwrap();
+        serde_json::from_str(r#"{"userName":"Kept","defaultAccountingCurrency":5,"accountingSymbolPosition":"XXX"}"#).unwrap();
     assert_eq!(damaged.user_name, "Kept");
     assert_eq!(damaged.default_accounting_currency, "USD");
     assert_eq!(damaged.accounting_symbol_position, "auto");
-    let unknown: crate::Prefs = serde_json::from_str(r#"{"defaultAccountingCurrency":"JPY"}"#).unwrap();
+    let unknown: crate::Prefs = serde_json::from_str(r#"{"defaultAccountingCurrency":"XXX"}"#).unwrap();
     assert_eq!(unknown.default_accounting_currency, "USD");
+    let jpy: crate::Prefs = serde_json::from_str(r#"{"defaultAccountingCurrency":"JPY"}"#).unwrap();
+    assert_eq!(jpy.default_accounting_currency, "JPY");
+    s.prefs.default_accounting_currency = "JPY".into();
+    s.execute("home.accounting", json!({"range": "A1"})).unwrap();
+    assert!(text(&s).contains("¥ 1,234.50"), "{:?}", text(&s));
 
     // Old preferences keep the historical USD default.
     let old: crate::Prefs = serde_json::from_str(r#"{"userName":"Old"}"#).unwrap();
@@ -11159,4 +11164,93 @@ fn get_data_without_a_file_asks_for_one_with_the_import_options() {
     let requests = s.take_ui_requests();
     let [crate::UiRequest::Dialog(name, p)] = requests.as_slice() else { panic!("expected one dialog request") };
     assert_eq!((name.as_str(), &p["delimiter"], &p["sheet"]), ("getData", &json!(";"), &json!("Sales")));
+}
+
+#[test]
+fn pie_and_doughnut_charts_pick_first_numeric_series() {
+    let mut s = s();
+    s.execute(
+        "range.setValues",
+        json!({
+            "range": "A1",
+            "values": [
+                ["Region", "Product", "Qty", "Amount"],
+                ["East", "Apple", 10, 1500],
+                ["West", "Orange", 20, 1600],
+                ["North", "Grape", 5, 2500]
+            ]
+        }),
+    )
+    .unwrap();
+    let pie = s.execute("insert.chart", json!({"range": "A1:D4", "type": "pie", "title": "Share"})).unwrap();
+    let pie_id = pie["chart"].as_u64().unwrap();
+    let dough = s.execute("insert.chart", json!({"range": "A1:D4", "type": "doughnut", "title": "Share2"})).unwrap();
+    let dough_id = dough["chart"].as_u64().unwrap();
+    let sh = s.doc().unwrap().wb.active().unwrap();
+    for id in [pie_id, dough_id] {
+        let c = sh.charts.iter().find(|c| c.id == id as u32).unwrap();
+        assert_eq!(c.series.len(), 1, "expected 1 numeric series for {:?}", c.kind);
+        assert!(c.series[0].values.contains("$C$2:$C$4"), "got {}", c.series[0].values);
+    }
+}
+
+#[test]
+fn table_autofilter_stays_visible_in_inspect_after_xlsx_roundtrip() {
+    let dir = std::env::temp_dir().join(format!("gridcraft-table-af-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("table_af.xlsx");
+    let mut s = s();
+    s.execute("range.setValues", json!({"range": "A1", "values": [["Name", "Qty"], ["a", 1], ["b", 2], ["c", 3]]})).unwrap();
+    s.execute("insert.table", json!({"range": "A1:B4", "name": "Items"})).unwrap();
+    s.execute("file.save", json!({"path": path})).unwrap();
+    s.execute("file.open", json!({"path": path})).unwrap();
+    let info = s.execute("document.inspect", json!({})).unwrap();
+    assert_eq!(info["sheets"][0]["autofilter"], "A1:B4");
+    assert_eq!(info["sheets"][0]["tables"][0]["filterButton"], true);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn undo_and_redo_zero_steps_are_no_ops() {
+    let mut s = s();
+    s.execute("cell.set", json!({"cell": "A1", "input": "42"})).unwrap();
+    let undo_before = s.doc().unwrap().undo.len();
+    let res = s.execute("edit.undo", json!({"steps": 0})).unwrap();
+    assert_eq!(res["undone"], "");
+    assert_eq!(s.doc().unwrap().undo.len(), undo_before);
+    assert_eq!(s.execute("cell.get", json!({"cell": "A1"})).unwrap()["value"], json!(42.0));
+    s.execute("edit.undo", json!({"steps": 1})).unwrap();
+    let redo_before = s.doc().unwrap().redo.len();
+    let r2 = s.execute("edit.redo", json!({"steps": 0})).unwrap();
+    assert_eq!(r2["redone"], "");
+    assert_eq!(s.doc().unwrap().redo.len(), redo_before);
+}
+
+#[test]
+fn lossy_csv_and_html_saves_report_warnings() {
+    let dir = std::env::temp_dir().join(format!("gridcraft-export-warn-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = s();
+    s.execute("range.setValues", json!({"range": "A1", "values": [["Item", "Qty"], ["A", 2], ["Total", "=SUM(B2:B2)"]]})).unwrap();
+    s.execute("insert.chart", json!({"range": "A1:B2", "type": "column"})).unwrap();
+    s.execute("home.insertSheet", json!({"name": "Extra"})).unwrap();
+    s.execute("sheet.activate", json!({"sheet": 0})).unwrap();
+    let csv_res = s.execute("file.save", json!({"path": dir.join("out.csv")})).unwrap();
+    let csv_warns = csv_res["warnings"].as_array().expect("csv warnings");
+    assert!(csv_warns.len() >= 2, "{csv_warns:?}");
+    let html_res = s.execute("file.save", json!({"path": dir.join("out.html")})).unwrap();
+    let html_warns = html_res["warnings"].as_array().expect("html warnings");
+    assert!(html_warns.len() >= 2, "{html_warns:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn delete_rows_shortcut_uses_ctrl_on_non_mac_and_cmd_on_mac() {
+    let s = Session::new();
+    let cmds = s.commands();
+    let del = cmds.iter().find(|c| c.id == "home.deleteRows").unwrap();
+    assert_eq!(del.shortcut, Some("Ctrl+-"));
+    assert_eq!(del.shortcut_mac, Some("Cmd+-"));
+    assert_eq!(del.shortcut_for_platform(false).as_deref(), Some("Ctrl+-"));
+    assert_eq!(del.shortcut_for_platform(true).as_deref(), Some("Cmd+-"));
 }

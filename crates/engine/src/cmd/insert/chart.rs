@@ -176,6 +176,24 @@ pub fn scatter_x_from_first(kind: ChartKind, series: &mut Vec<Series>) {
     }
 }
 
+/// A pie or doughnut chart plots one numeric series by default: skip text-only columns so
+/// category/label columns aren't emitted as empty `<c:numCache>` series.
+pub fn pie_select_numeric_series(sh: &Sheet, kind: ChartKind, series: &mut Vec<Series>) {
+    if !matches!(kind, ChartKind::Pie | ChartKind::Doughnut) || series.len() <= 1 {
+        return;
+    }
+    let idx = series
+        .iter()
+        .position(|se| match gridcraft_formula::parse(&se.values) {
+            Ok(gridcraft_formula::Expr::Ref(rf)) => rf.range().iter().any(|c| sh.value(c).as_f64().is_some()),
+            _ => false,
+        })
+        .unwrap_or(0);
+    let chosen = series.swap_remove(idx);
+    series.clear();
+    series.push(chosen);
+}
+
 /// Most cells a chart's source block may span (bounds the series it builds).
 const MAX_CHART_CELLS: u64 = 1_000_000;
 
@@ -264,6 +282,7 @@ pub fn build_chart(s: &Session, p: &Json) -> Result<(usize, Chart)> {
         return Err(EngineError::Other("Select data for the chart first.".into()));
     }
     scatter_x_from_first(kind, &mut series);
+    pie_select_numeric_series(sh, kind, &mut series);
     let id = d.wb.next_object_id();
     let at = cell_param_on(s, p, "at", sheet)?.unwrap_or_else(|| CellRef::new(bounds.start.row, bounds.end.col + 2));
     let title = str_param(p, "title").map(str::to_string).or_else(|| {

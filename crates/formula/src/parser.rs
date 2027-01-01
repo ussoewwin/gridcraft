@@ -45,6 +45,11 @@ pub fn parse_closing_parens<T>(src: &str, parse: impl Fn(&str) -> Result<T, Pars
         Ok(parsed) => return Ok(parsed),
         Err(e) => e,
     };
+    // Do not auto-close an incomplete argument list such as `=SUM(1,2,`: appending `)` would
+    // turn the trailing comma into an implicit empty argument and silently evaluate it.
+    if src.trim_end().ends_with([',', ';']) {
+        return Err(typed);
+    }
     let mut text = src.to_string();
     for _ in 0..MAX_CLOSED_PARENS {
         text.push(')');

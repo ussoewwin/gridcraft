@@ -132,23 +132,78 @@ fn format_losses(wb: &gridcraft_model::Workbook, kind: Option<FileKind>) -> Save
     }
 }
 
+fn format_export_warnings(s: &Session, id: &str, p: &Json) -> Vec<String> {
+    let Some(d) = s.active() else { return Vec::new() };
+    let own = d.path.as_deref().filter(|_| id != "file.saveAs");
+    let Some(path) = str_param(p, "path").or(own) else { return Vec::new() };
+    export_warnings(&d.wb, super::save_kind(d, path))
+}
+
+fn export_warnings(wb: &gridcraft_model::Workbook, kind: Option<FileKind>) -> Vec<String> {
+    let mut warnings = Vec::new();
+    let Some(kind) = kind else { return warnings };
+    let (label, is_delimited) = match kind {
+        FileKind::Csv => ("CSV", true),
+        FileKind::Tsv => ("TSV", true),
+        FileKind::Html => ("HTML", false),
+        _ => return warnings,
+    };
+    if wb.sheets.len() > 1 {
+        let omitted = wb.sheets.len() - 1;
+        warnings.push(format!("{label} saves only the active sheet; {omitted} other sheet(s) are omitted."));
+    }
+    if let Some(sh) = wb.active() {
+        let mut dropped = Vec::new();
+        if sh.cells.iter().any(|(_, c)| c.formula.is_some()) {
+            dropped.push(if is_delimited { "formulas (saved as values)" } else { "formulas" });
+        }
+        if !sh.tables.is_empty() {
+            dropped.push("tables");
+        }
+        if !sh.charts.is_empty() {
+            dropped.push("charts");
+        }
+        if is_delimited {
+            if !sh.merges.is_empty() {
+                dropped.push("merged cells");
+            }
+            if !sh.comments.is_empty() {
+                dropped.push("comments");
+            }
+            if sh.cells.iter().any(|(_, c)| c.style.0 != 0) {
+                dropped.push("formatting");
+            }
+        }
+        if !dropped.is_empty() {
+            warnings.push(format!("{label} export does not keep: {}.", dropped.join(", ")));
+        }
+    }
+    warnings
+}
+
 /// Runs a save and adds what it lost to the result as `warnings`. A save with no loss, and one
 /// that only asked for a file, return what they did before.
 pub(super) fn reported(s: &mut Session, id: &str, p: &Json, save: fn(&mut Session, &Json) -> Result<Json>) -> Result<Json> {
     let losses = save_losses(s, id, p);
-    with_warnings(save(s, p)?, losses)
+    let mut extra = format_export_warnings(s, id, p);
+    let mut msgs = losses.messages();
+    msgs.append(&mut extra);
+    with_messages(save(s, p)?, msgs)
 }
 
 /// [`reported`] for `file.saveBytes`, whose format is named instead of a path.
 pub(super) fn reported_bytes(s: &mut Session, p: &Json, save: fn(&mut Session, &Json) -> Result<Json>) -> Result<Json> {
     let name = format!("Book.{}", str_param(p, "format").unwrap_or("xlsx"));
-    let losses = format_losses(&s.doc()?.wb, FileKind::from_path(&name));
-    with_warnings(save(s, p)?, losses)
+    let kind = FileKind::from_path(&name);
+    let wb = &s.doc()?.wb;
+    let mut msgs = format_losses(wb, kind).messages();
+    msgs.append(&mut export_warnings(wb, kind));
+    with_messages(save(s, p)?, msgs)
 }
 
-fn with_warnings(mut r: Json, losses: SaveLosses) -> Result<Json> {
-    if let Some(o) = r.as_object_mut().filter(|_| !losses.is_empty()) {
-        o.insert("warnings".into(), json!(losses.messages()));
+fn with_messages(mut r: Json, messages: Vec<String>) -> Result<Json> {
+    if let Some(o) = r.as_object_mut().filter(|_| !messages.is_empty()) {
+        o.insert("warnings".into(), json!(messages));
     }
     Ok(r)
 }

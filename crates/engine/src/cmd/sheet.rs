@@ -32,11 +32,14 @@ pub fn specs() -> Vec<CommandSpec> {
             p,
             Axis::Cols
         )),
-        cmd!("home.deleteRows", "Delete Sheet Rows", ["Home", "Cells", "Delete"], Some("Cmd+-"), "{rows?}", has_doc, |s, p| delete_lines(
-            s,
-            p,
-            Axis::Rows
-        )),
+        CommandSpec {
+            shortcut_mac: Some("Cmd+-"),
+            ..cmd!("home.deleteRows", "Delete Sheet Rows", ["Home", "Cells", "Delete"], Some("Ctrl+-"), "{rows?}", has_doc, |s, p| delete_lines(
+                s,
+                p,
+                Axis::Rows
+            ))
+        },
         cmd!("home.deleteColumns", "Delete Sheet Columns", ["Home", "Cells", "Delete"], None, "{cols?}", has_doc, |s, p| delete_lines(
             s,
             p,
