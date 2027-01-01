@@ -52,7 +52,7 @@ Merging `upstream/main` is not a mechanical file combination; the goal is to ado
      4. `gridcraft_build_release`: `cargo build --release --locked -p gridcraft -p gridcraft-cli`
    - Wait for completion by launching the returned `wait_job.py` command once via `run_command(WaitMsBeforeAsync=500, IsDaemon=false)`. Do not poll in a loop.
 5. **Finalize release (`gridcraft_release_finalize`)**
-   - Runs `gridcraft_cleanup` (`product_guard.ps1`), `gridcraft_sync_mcp` (`~/.cargo/bin/gridcraft-cli.exe` install + headless JSON-RPC e2e), `gridcraft_git_push`, and `gridcraft_release_publish` (annotated tag, push, GitHub Release creation, byte-equal API read-back verification, and `active-round.json` → `COMPLETED`).
+   - Runs `gridcraft_cleanup` (`product_guard.ps1`), `gridcraft_sync_mcp` (`~/.cargo/bin/gridcraft-cli.exe` install + headless JSON-RPC e2e), `gridcraft_git_push`, `gridcraft_release_publish` (annotated tag, push, GitHub Release creation, byte-equal API read-back verification, and `active-round.json` → `COMPLETED`), and finally `gridcraft_deploy_install` (copies all 4 release deliverables to `C:\Program Files\GridCraft` with SHA-256 fast path, locked-file rotation, pure-ASCII UAC elevation fallback, 4/4 SHA-256 verification, and headless MCP e2e verification).
    - Update `md/CHANGELOG.md` and `md/README.md` with exact measured counts, hashes, and sizes before publishing.
 6. **Final state**
    - `git status --short` is empty.

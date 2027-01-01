@@ -44,4 +44,4 @@ This directory holds the operational procedures, fork feature specifications, bu
 - [Build safety](build-safety.md): single-cargo machine limits, product backup guard, process checks, and non-negotiable rules.
 - [Deletion criteria](deletion-criteria.md): deletable build scratch versus protected release deliverables and tracked files.
 - [Japanese UI and function help catalog](i18n-fork-japanese-catalog.md): `ja.rs`, `ja_functions.rs`, `craft_host::Host` i18n wiring, font embedding, and coverage reporting.
-- [GridCraft Sync MCP](gridcraft-sync-mcp.md): server architecture (`v1.1.0`), state files, safety guards (two-sided merge audit, fork-test clobber guard, `i18n-report` gate), watchdog waiter, and all 14 tool specifications.
+- [GridCraft Sync MCP](gridcraft-sync-mcp.md): server architecture (`v1.2.0`), state files, safety guards (two-sided merge audit, fork-test clobber guard, `i18n-report` gate, `C:\Program Files\GridCraft` deployment), watchdog waiter, and all 15 tool specifications.

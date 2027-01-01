@@ -9,7 +9,7 @@ Installed under `C:\Users\ussoe\.gemini\config\skills\gridcraft-sync-builder\`:
 | File | Role |
 |---|---|
 | `gridcraft_sync_mcp_server.py` | Hot-reloading multithreaded stdio JSON-RPC launcher (`importlib.reload` on `gridcraft_sync_core.py` mtime changes) |
-| `gridcraft_sync_core.py` | Core tool handlers, safety guards, two-sided merge audit, fork-test clobber guard, `i18n-report` gate, Win32 process classifier, runner generator, and release pipeline (`v1.1.0`) |
+| `gridcraft_sync_core.py` | Core tool handlers, safety guards, two-sided merge audit, fork-test clobber guard, `i18n-report` gate, Win32 process classifier, runner generator, install-dir deployer, and release pipeline (`v1.2.0`) |
 | `wait_job.py` | Zero-polling Win32 waiter (`WaitForSingleObject` + `GetProcessTimes` hang watchdog, `GRIDCRAFT_HANG_SECONDS=1200`) |
 | `product_guard.ps1` | Pure-.NET SHA-256 backup/cleanup/restore guard for the 4 release deliverables |
 | `SKILL.md` | Agent skill definition and operational rules |
@@ -32,9 +32,11 @@ Registered in `C:\Users\ussoe\.gemini\config\mcp_config.json` (symlinked at `C:\
 - **Fork-marker & README sync guard**: enforces all 12 markers in `GRIDCRAFT_FORK_MARKERS` and requires `md/README.md` to declare the exact same count and marker IDs.
 - **Loopback duplicate-`Host:` probe**: 50 ms `127.0.0.1` TCP check detecting local HTTP filters that silently strip repeated `Host:` headers.
 - **Fork-only 3-part tag numbering**: `next_three_part_version` considers only `v[1-9].Y.Z` tags (`v1.0.0` → `v1.0.1` ... `v1.0.9` → `v1.1.0`), ignoring upstream `v0.*` and `*-nightly.*` tags.
+- **Install-directory deployment (`gridcraft_deploy_install`)**: deploys all 4 release deliverables (`gridcraft.exe`, `gridcraft.pdb`, `gridcraft-cli.exe`, `gridcraft_cli.pdb`) from `target\release\` into `C:\Program Files\GridCraft`. Uses a SHA-256 fast path (skips copying when already 4/4 identical), locked-file rotation (`*.old.<ts>.<pid>`), a pure-ASCII PowerShell UAC elevation fallback (`Start-Process -Verb RunAs -PassThru -Wait`), fail-closed post-copy 4/4 SHA-256 verification, and live headless MCP e2e verification against `C:\Program Files\GridCraft\gridcraft-cli.exe`.
+
 - **Push fallback**: `run_git_push` falls back non-interactively to Windows Git Credential Manager (`credential.https://github.com.helper=manager`, `GCM_INTERACTIVE=never`, `GIT_TERMINAL_PROMPT=0`) if `gh` lacks `workflow` scope.
 
-## 3. MCP tools (14)
+## 3. MCP tools (15)
 
 | Tool | Purpose |
 |---|---|
@@ -46,9 +48,10 @@ Registered in `C:\Users\ussoe\.gemini\config\mcp_config.json` (symlinked at `C:\
 | `gridcraft_job_kill` | Force-kill hung job process tree (`taskkill /F /T /PID`) and mark `FAILED`. |
 | `gridcraft_cleanup` | Run `product_guard.ps1` `Invoke-ProductCleanup` and verify 4/4 SHA-256 integrity. |
 | `gridcraft_sync_mcp` | Install `target\release\gridcraft-cli.exe` → `~/.cargo/bin/gridcraft-cli.exe` (rotating locked handles) and run headless stdio JSON-RPC e2e (`evaluate_formula` `=SUM(1,2,3)` → `6`). |
+| `gridcraft_deploy_install` | Deploy all 4 release deliverables → `C:\Program Files\GridCraft` (SHA-256 fast path, locked-file rotation, pure-ASCII UAC elevation fallback), verify 4/4 SHA-256 match, and run headless MCP e2e. |
 | `gridcraft_git_push` | Safe push of `main` to `origin` with dirty/trusted/marker/remote verification and GCM fallback. |
 | `gridcraft_release_prepare` | Compute next 3-part tag, merge shortstat, ledger status, backup check, and validated release-notes draft. |
 | `gridcraft_release_publish` | Verify markers, ledger ancestry, backup SHA-256, clean tree, notes; create annotated tag, push, publish GitHub Release, and verify byte-equal API read-back. |
-| `gridcraft_release_finalize` | Canonical single-call release flow: `cleanup` → `sync_mcp` → `git_push` → `release_publish` (supports `dry_run=true`). |
+| `gridcraft_release_finalize` | Canonical single-call release flow: `cleanup` → `sync_mcp` → `git_push` → `release_publish` → `deploy_install` (`C:\Program Files\GridCraft`; supports `dry_run=true`). |
 | `gridcraft_report` | Single-line job progress summary (`head=`, `attempt=`, `slow_hang_warning=`, `tail=`). |
 | `gridcraft_disk_report` | Sizes of `target\`, backup directory, and `D:` free space. |
